@@ -1,5 +1,9 @@
 node_modules/
 .pnpm-store/
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
 playwright-report/
 test-results/
 .tmp-spreadsheet/

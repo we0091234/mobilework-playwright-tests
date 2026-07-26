@@ -1,0 +1,17 @@
+[project]
+name = "mobilework-playwright-tests"
+version = "1.0.0"
+description = "Playwright automation tests for the packaged MobileWork desktop client"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "playwright>=1.61,<1.62",
+    "pytest>=8.4,<9",
+    "pytest-html>=4.1,<5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = ["-v"]
