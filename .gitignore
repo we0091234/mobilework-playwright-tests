@@ -1,0 +1,9 @@
+node_modules/
+.pnpm-store/
+playwright-report/
+test-results/
+.tmp-spreadsheet/
+.agents/
+.codex/
+.env
+mobilework.config.local.json
