@@ -168,6 +168,7 @@ test("打开设置页面后显示模型设置", async ({ page }) => {
 ```text
 读取本地配置
 → 连接或启动 MobileWork
+→ 等待启动流程完成并进入可操作页面
 → 提供 page
 → 保存失败截图和 trace
 → 清理 Playwright 连接
