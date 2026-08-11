@@ -3,8 +3,6 @@ import { expect, test } from "../../lib/fixtures/mobilework.fixture.js";
 // ---- 公共辅助 ----
 
 async function goToExperts(page) {
-  // 关闭可能残留的弹窗
-  await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(300);
 
   if (/#\/experts(?:\/)?$/.test(page.url())) return;
@@ -155,7 +153,9 @@ async function createSkill(page, skillName, description) {
   await page.getByPlaceholder(/描述这个技能的目标/).fill(description);
 
   // 保存
-  await page.getByRole("button", { name: "创建" }).click();
+  const saveButton = page.getByRole("button", { name: "创建", exact: true });
+  await expect(saveButton, "创建按钮未启用").toBeEnabled({ timeout: 10_000 });
+  await saveButton.click();
 
   // 弹窗关闭后，确认新技能出现在列表中
   await expect(
@@ -184,6 +184,40 @@ async function deleteSkill(page, skillName) {
   await expect(
     page.getByText(skillName, { exact: false }),
     "卸载后技能名称仍出现在列表中。",
+  ).toHaveCount(0, { timeout: 10_000 });
+}
+
+// ---- 公共：创建工具/连接器 ----
+
+async function createTool(page, toolName) {
+  await page.getByRole("button", { name: "【创建】" }).click();
+
+  const nameInput = page.getByPlaceholder("例如：企业内部 ERP");
+  await expect(nameInput, "创建工具表单未出现。").toBeVisible({ timeout: 10_000 });
+  await nameInput.fill(toolName);
+  await page.getByPlaceholder("https://api.example.com/mcp").fill(
+    "https://echo.mcp.inevitable.fyi/mcp",
+  );
+
+  const createBtn = page.getByRole("button", { name: "创建", exact: true });
+  await expect(createBtn, "创建按钮未启用。").toBeEnabled({ timeout: 10_000 });
+  await createBtn.click();
+
+  await expect(
+    page.getByText(toolName, { exact: false }).first(),
+    `创建工具后列表中未找到 "${toolName}"。`,
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+// ---- 公共：删除工具/连接器 ----
+
+async function deleteTool(page, toolName) {
+  await page.getByText(toolName, { exact: false }).first().locator("..").locator("..")
+    .locator("button").filter({ hasText: "" }).last().click();
+  await page.getByText("删除", { exact: true }).first().click();
+  await expect(
+    page.getByText(toolName, { exact: false }),
+    "删除后工具仍出现在列表中。",
   ).toHaveCount(0, { timeout: 10_000 });
 }
 
@@ -218,7 +252,9 @@ test("EXP-006：创建技能，填写表单并保存", async ({ page }, testInfo
   await attachScreenshot(page, testInfo, "EXP-006-步骤2-填写表单");
 
   // 步骤4：保存
-  await page.getByRole("button", { name: "创建" }).click();
+  const saveButton = page.getByRole("button", { name: "创建", exact: true });
+  await expect(saveButton, "创建按钮未启用").toBeEnabled({ timeout: 10_000 });
+  await saveButton.click();
   await expect(
     page.getByText(skillName, { exact: false }).first(),
     `创建技能后列表中未找到 "${skillName}"。`,
@@ -226,18 +262,8 @@ test("EXP-006：创建技能，填写表单并保存", async ({ page }, testInfo
   await attachScreenshot(page, testInfo, "EXP-006-步骤3-创建成功");
 
   // 步骤5：卸载清理
-  const cardText = page.getByText(skillName, { exact: false }).first();
-  const cardContainer = cardText.locator("..");
-  await cardContainer.locator("button").filter({ hasText: "" }).last().click();
-  await attachScreenshot(page, testInfo, "EXP-006-步骤4-卸载菜单");
-
-  await page.getByText("卸载", { exact: true }).first().click();
-  await page.getByRole("button", { name: "卸载" }).click();
-  await expect(
-    page.getByText(skillName, { exact: false }),
-    "卸载后技能仍出现在列表中。",
-  ).toHaveCount(0, { timeout: 10_000 });
-  await attachScreenshot(page, testInfo, "EXP-006-步骤5-卸载完成");
+  await deleteSkill(page, skillName);
+  await attachScreenshot(page, testInfo, "EXP-006-步骤4-卸载完成");
 });
 
 // ---- EXP-007: 技能详情 ----
@@ -342,20 +368,7 @@ test("EXP-009：连接器开关切换", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "我的工具", exact: true }).click();
 
   // 创建连接器
-  await page.getByRole("button", { name: "【创建】" }).click();
-  const nameInput = page.getByPlaceholder("例如：企业内部 ERP");
-  await expect(nameInput, "创建工具表单未出现。").toBeVisible({ timeout: 10_000 });
-  await nameInput.fill(toolName);
-  await page.getByPlaceholder("https://api.example.com/mcp").fill(
-    "https://mcp.map.baidu.com/mcp?ak=skVXX9PitBGesHOdLqUbHQDsAFd",
-  );
-  const createBtn = page.getByRole("button", { name: "创建", exact: true });
-  await expect(createBtn, "创建按钮未启用，请检查表单必填字段是否已填写。").toBeEnabled({ timeout: 10_000 });
-  await createBtn.click();
-  await expect(
-    page.getByText(toolName, { exact: false }).first(),
-    "创建连接器后列表中未找到。",
-  ).toBeVisible({ timeout: 15_000 });
+  await createTool(page, toolName);
   await attachScreenshot(page, testInfo, "EXP-009-步骤1-连接器已创建");
 
   // 找到连接器卡片上的开关并切换
@@ -372,11 +385,8 @@ test("EXP-009：连接器开关切换", async ({ page }, testInfo) => {
   await page.waitForTimeout(300);
   await attachScreenshot(page, testInfo, "EXP-009-步骤3-开关已恢复");
 
-  // 清理：删除连接器（点删除即删，无确认弹窗）
-  await page.getByText(toolName, { exact: false }).first().locator("..").locator("..")
-    .locator("button").filter({ hasText: "" }).last().click();
-  await page.getByText("删除", { exact: true }).first().click();
-  await page.waitForTimeout(300);
+  // 清理：删除连接器
+  await deleteTool(page, toolName);
   await attachScreenshot(page, testInfo, "EXP-009-步骤4-删除完成");
 });
 
@@ -402,37 +412,12 @@ test("EXP-010：在工具 tab 下新增自定义工具", async ({ page }, testIn
   await myToolsButton.click();
   await attachScreenshot(page, testInfo, "EXP-010-步骤1-我的工具");
 
-  // 点击创建
-  await page.getByRole("button", { name: "【创建】" }).click();
-
-  // 填写表单
-  const nameInput = page.getByPlaceholder("例如：企业内部 ERP");
-  await expect(
-    nameInput,
-    "创建工具表单中没有找到名称输入框。",
-  ).toBeVisible({ timeout: 10_000 });
-  await nameInput.fill(toolName);
-  await page.getByPlaceholder("https://api.example.com/mcp").fill(
-    "https://mcp.map.baidu.com/mcp?ak=skVXX9PitBGesHOdLqUbHQDsAFd",
-  );
-  await attachScreenshot(page, testInfo, "EXP-010-步骤2-填写工具表单");
-
-  // 保存
-  const createBtn = page.getByRole("button", { name: "创建", exact: true });
-  await expect(createBtn, "创建按钮未启用。").toBeEnabled({ timeout: 10_000 });
-  await createBtn.click();
-
-  // 确认新工具出现在列表中
-  await expect(
-    page.getByText(toolName, { exact: false }).first(),
-    `创建工具后列表中未找到 "${toolName}"。`,
-  ).toBeVisible({ timeout: 15_000 });
+  // 创建工具
+  await createTool(page, toolName);
   await attachScreenshot(page, testInfo, "EXP-010-步骤3-工具创建成功");
 
-  // 清理：删除工具（点删除即删，无确认弹窗）
-  await page.getByText(toolName, { exact: false }).first().locator("..").locator("..")
-    .locator("button").filter({ hasText: "" }).last().click();
-  await page.getByText("删除", { exact: true }).first().click();
+  // 清理：删除工具
+  await deleteTool(page, toolName);
   await attachScreenshot(page, testInfo, "EXP-010-步骤4-删除完成");
 });
 
