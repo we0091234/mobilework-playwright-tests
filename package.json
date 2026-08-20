@@ -8,7 +8,11 @@
     "test:smoke": "playwright test tests/smoke",
     "test:message": "playwright test tests/smoke/message.spec.js",
     "test:workspace-conversation": "playwright test tests/workspace-conversation",
+    "test:task-sidebar": "playwright test tests/task-sidebar",
+    "test:task-input": "playwright test tests/task-input",
     "test:auth": "playwright test tests/auth",
+    "test:login": "playwright test tests/auth/login.spec.js",
+    "test:register": "playwright test tests/auth/register.spec.js",
     "test:headed": "playwright test --headed",
     "show-report": "node scripts/show-latest-report.js"
   },

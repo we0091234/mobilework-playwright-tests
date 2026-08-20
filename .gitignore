@@ -7,3 +7,6 @@ test-results/
 .codex/
 .env
 mobilework.config.local.json
+test-credentials.local.json
+.idea/
+.claude/

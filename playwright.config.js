@@ -15,6 +15,10 @@ function inferRunName(args) {
   if (command.includes("tests/workspace-conversation")) {
     return "workspace-conversation";
   }
+  if (command.includes("tests/task-sidebar")) return "task-sidebar";
+  if (command.includes("tests/task-input")) return "task-input";
+  if (command.includes("tests/auth/login.spec.js")) return "login";
+  if (command.includes("tests/auth/register.spec.js")) return "register";
   if (command.includes("tests/auth")) return "auth";
   return "all";
 }
